@@ -2,7 +2,7 @@ var PROVIDER_ID = "nebula";
 var PROVIDER_NAME = "Nebula";
 
 var STREAM_API = "https://streamdata.vaplayer.ru/api.php";
-var PLAYER_ORIGIN = "https://vaplayer.ru"; // ✅ correct origin from live scan
+var PLAYER_ORIGIN = "https://nextgencloudfabric.com"; // Correct origin from scan
 var USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 var TMDB_API_KEY = "83d364331c40bfbe29858aeed82f45cc";
 var FETCH_TIMEOUT_MS = 12000;
@@ -131,14 +131,14 @@ function makeStream(ctx, url, label, rank, headers) {
   };
 }
 
-// ---------------------------------------------------------------- vaplayer stream API
+// ---------------------------------------------------------------- vaplayer stream API (uses imdb=)
 function fetchStreamUrls(imdbId, type, season, episode) {
-  var params = new URLSearchParams({ imdb: imdbId, type: type });
+  // ⚠️ Manual string building instead of URLSearchParams (Hermes compatibility)
+  var params = "imdb=" + encodeURIComponent(imdbId) + "&type=" + type;
   if (type === "tv" && season != null && episode != null) {
-    params.set("season", String(season));
-    params.set("episode", String(episode));
+    params += "&season=" + season + "&episode=" + episode;
   }
-  var url = STREAM_API + "?" + params.toString();
+  var url = STREAM_API + "?" + params;
 
   var referer = type === "tv"
     ? PLAYER_ORIGIN + "/embed/tv/" + imdbId + "/" + season + "/" + episode
@@ -153,9 +153,6 @@ function fetchStreamUrls(imdbId, type, season, episode) {
   log("Stream API: " + url);
 
   return request(url, headers).then(function(r) {
-    // 🔍 Diagnostic: print the raw response snippet
-    log("HTTP " + r.status + " | Body: " + JSON.stringify(r.text.slice(0, 200)));
-
     if (!r.ok) throw new Error("VaPlayer API HTTP " + r.status);
     var json = JSON.parse(r.text);
     if (json.status_code !== "200" && json.status_code !== 200) {
@@ -278,7 +275,7 @@ function getStreams(tmdbId, mediaType, seasonNum, episodeNum) {
 
 // ---------------------------------------------------------------- export
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { getStreams: getStreams };
+    module.exports = { getStreams: getStreams };
 } else {
-  global.getStreams = getStreams;
-      }
+    global.getStreams = getStreams;
+              }
