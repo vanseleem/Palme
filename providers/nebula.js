@@ -2,7 +2,7 @@ var PROVIDER_ID = "nebula";
 var PROVIDER_NAME = "Nebula";
 
 var STREAM_API = "https://streamdata.vaplayer.ru/api.php";
-var PLAYER_ORIGIN = "https://nextgencloudfabric.com"; // Correct origin from scan
+var PLAYER_ORIGIN = "https://vaplayer.ru"; // From live urlscan of the embed player
 var USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 var TMDB_API_KEY = "83d364331c40bfbe29858aeed82f45cc";
 var FETCH_TIMEOUT_MS = 12000;
@@ -35,6 +35,8 @@ function request(url, headers, timeoutMs) {
 }
 
 // ---------------------------------------------------------------- helpers
+function pad2(n) { return n < 10 ? "0" + n : String(n); }
+
 function labelFromRes(w, h) {
   if (w >= 3200 || h >= 2000) return "4K";
   if (w >= 1800 || h >= 1000) return "1080p";
@@ -66,7 +68,7 @@ function absUrl(base, rel) {
   return origin + parts.join("/");
 }
 
-// ---------------------------------------------------------------- TMDB → IMDb (required by the stream API)
+// ---------------------------------------------------------------- TMDB → IMDb (required now)
 function resolveImdbId(tmdbId, type) {
   var url = "https://api.themoviedb.org/3/" + type + "/" + encodeURIComponent(tmdbId) +
     "?api_key=" + TMDB_API_KEY + "&language=en&append_to_response=external_ids";
@@ -81,7 +83,7 @@ function resolveImdbId(tmdbId, type) {
   });
 }
 
-// ---------------------------------------------------------------- HLS parser (for quality variants)
+// ---------------------------------------------------------------- HLS parser
 function parseMaster(masterUrl, text) {
   var lines = text.split(/\r?\n/);
   var byKey = {};
@@ -131,9 +133,9 @@ function makeStream(ctx, url, label, rank, headers) {
   };
 }
 
-// ---------------------------------------------------------------- vaplayer stream API (uses imdb=)
+// ---------------------------------------------------------------- VaPlayer API (imdb=, no URLSearchParams)
 function fetchStreamUrls(imdbId, type, season, episode) {
-  // ⚠️ Manual string building instead of URLSearchParams (Hermes compatibility)
+  // Manual string building — Hermes-safe
   var params = "imdb=" + encodeURIComponent(imdbId) + "&type=" + type;
   if (type === "tv" && season != null && episode != null) {
     params += "&season=" + season + "&episode=" + episode;
@@ -258,8 +260,6 @@ function getStreamsFor(tmdbId, type, season, episode) {
     });
 }
 
-function pad2(n) { return n < 10 ? "0" + n : String(n); }
-
 // ---------------------------------------------------------------- entry point
 function getStreams(tmdbId, mediaType, seasonNum, episodeNum) {
   var type = mediaType === "tv" || mediaType === "series" ? "tv" : "movie";
@@ -275,7 +275,7 @@ function getStreams(tmdbId, mediaType, seasonNum, episodeNum) {
 
 // ---------------------------------------------------------------- export
 if (typeof module !== "undefined" && module.exports) {
-    module.exports = { getStreams: getStreams };
+  module.exports = { getStreams: getStreams };
 } else {
-    global.getStreams = getStreams;
-              }
+  global.getStreams = getStreams;
+      }
